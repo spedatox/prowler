@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title|default('PROWLER · OSTİM Technical University') }}</title>
+  <link rel="stylesheet" href="/assets/prowler.css">
+  <script src="/assets/prowler.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="{{ '/admin' if request.url.path.startswith('/admin') else '/' }}">
+        <span class="mark" aria-hidden="true"><span></span></span>PROWLER
+      </a>
+      {% if request.url.path.startswith('/admin') %}
+        <nav aria-label="Administration">
+          <a href="/admin">Overview</a><a href="/admin/audit">Audit</a><a href="/admin/diagnostics">Diagnostics</a>
+        </nav>
+      {% else %}
+        <nav aria-label="{{ 'Dil' if lang == 'tr' else 'Language' }}">
+          {% set suffix = '&ticket=' ~ (ticket|urlencode) if ticket else '' %}
+          {% set language_path = '/portal' if ticket else '/' %}
+          <a href="{{ language_path }}?lang=en{{ suffix }}" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>
+          <a href="{{ language_path }}?lang=tr{{ suffix }}" {% if lang == 'tr' %}aria-current="true"{% endif %}>TR</a>
+        </nav>
+      {% endif %}
+    </div>
+  </header>
+  {% block body %}{% endblock %}
+  <footer>{{ 'OSTİM Teknik Üniversitesi' if lang == 'tr' else 'OSTİM Technical University' }} <span>·</span> PROWLER v0.1</footer>
+</body>
+</html>

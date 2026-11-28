@@ -1,0 +1,12 @@
+{
+  "optionalClaims": {
+    "idToken": [
+      {
+        "name": "acct",
+        "source": null,
+        "essential": true,
+        "additionalProperties": []
+      }
+    ]
+  }
+}

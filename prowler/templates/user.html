@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="workspace">
+  <a href="/admin">← Overview</a>
+  <h1>{{ user.name }}</h1><p>{{ user.username }} · {{ user.classification|capitalize }}</p>
+  <section class="card panel">
+    <h2>Devices</h2>
+    <div class="table-scroll"><table><thead><tr><th>MAC</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>
+    {% for device in devices %}<tr><td>{{ device.mac }}</td><td>{{ device.first_seen|utc }}</td><td>{{ device.last_seen|utc }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="card panel">
+    <h2>Session history</h2>
+    <div class="table-scroll"><table><thead><tr><th>IP</th><th>MAC</th><th>SSID</th><th>Auth time</th><th>Expires</th><th>Status</th><th>Result</th><th>Action</th></tr></thead><tbody>
+    {% for session in sessions %}
+      <tr><td>{{ session.ip }}</td><td>{{ session.mac }}</td><td>{{ session.ssid }}</td><td>{{ session.authenticated|utc }}</td><td>{{ session.expires|utc }}</td><td>{{ 'expired' if session.status == 'active' and session.expires <= now else session.status }}</td><td>{{ session.result }}</td><td>
+      {% if session.status == 'active' and session.expires > now %}<form data-confirm="Revoke this network session?" action="/admin/sessions/{{ session.id }}/revoke" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="quiet">Revoke</button></form>{% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="8">No retained sessions.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</main>
+{% endblock %}

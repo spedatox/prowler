@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PROWLER_DATABASE: /data/${PROWLER_MODE:-development}.sqlite3
+      PROWLER_MODE: ${PROWLER_MODE:-development}
+      PROWLER_PORTAL_BIND: ${PROWLER_PORTAL_BIND:-127.0.0.1}
+    volumes:
+      - database:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  nginx:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${PROWLER_PORTAL_BIND:-127.0.0.1}:${PROWLER_PORTAL_PORT:-8080}:8080"
+      - "127.0.0.1:${PROWLER_ADMIN_PORT:-8081}:8081"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  database:

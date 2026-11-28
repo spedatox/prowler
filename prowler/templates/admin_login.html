@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="portal"><article class="card portal-card">
+  <h1>Administration sign-in</h1>
+  {% if error %}<p class="status danger">Sign-in failed or this account lacks access.</p><a href="/admin/signin">Try again</a>
+  {% else %}
+    <form method="post" action="/admin/start" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button>{{ 'Choose demo account' if mock else 'Sign in with Microsoft' }}</button>
+    </form>
+  {% endif %}
+</article></main>
+{% endblock %}

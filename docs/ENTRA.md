@@ -1,0 +1,10 @@
+# Microsoft Entra app registration
+
+1. In the institutional Entra tenant, register **PROWLER Lab** under App registrations. Select **Accounts in this organizational directory only**. Copy the Directory (tenant) ID and Application (client) ID into the protected deployment settings.
+2. Add a **Web** platform and register both exact URLs, `<portal-origin>/auth/callback` and `<management-origin>/admin/callback`. Use HTTPS origins with certificates trusted by the client. Leave implicit grant disabled. The management hostname must resolve and be reachable from the administrator’s browser, for example over a management VPN and a tunnel.
+3. Under **Token configuration**, add the optional claim **acct** to the **ID token**. The equivalent manifest fragment is in [entra-optional-claims.json](entra-optional-claims.json). Merge the item into the existing `optionalClaims.idToken` list. Requesting the claim in app registration is required. PROWLER rejects a missing `acct` claim and any value other than member (`0`).
+4. Create a short-lived client secret and put its value in `PROWLER_CLIENT_SECRET` through the host’s protected environment configuration. Protect the environment file with mode 0600. Rotate before expiry. The application uses OIDC for sign-in and requires no Graph application permissions.
+5. For console access, configure the stable `tenant-id:object-id` pairs in `PROWLER_ADMINS`, or define a user application role with value `Prowler.Admin` (or the configured role) and assign it in the Enterprise application. An administrator must also be an eligible institutional member.
+6. Before the controller is available, exercise genuine Entra sign-in through the management listener. Verify that a configured administrator with the claim can reach diagnostics and that a guest or unassigned user cannot. Record results without collecting tokens, callback URLs or passwords.
+
+[Microsoft optional claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference) · [MSAL Python authorization code flow](https://learn.microsoft.com/en-us/entra/msal/python/getting-started/acquiring-tokens)

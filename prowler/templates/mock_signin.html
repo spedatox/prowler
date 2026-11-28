@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set tr = lang == 'tr' %}
+{% block body %}
+<main class="portal"><article class="card portal-card">
+  <h1>{{ 'Demo hesabı seçin' if tr else 'Choose a demo account' }}</h1>
+  <p>{{ 'Bu ekran yalnızca yerel gösterim içindir.' if tr else 'This screen is for the local demonstration.' }}</p>
+  <form method="post" action="{{ '/admin/mock/callback' if purpose == 'admin' else '/mock/callback' }}?lang={{ lang }}" class="form">
+    <input type="hidden" name="state" value="{{ state }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>{{ 'Hesap' if tr else 'Account' }}
+      <select name="account">
+        {% for key, identity in accounts.items() %}<option value="{{ key }}">{{ identity.name }} · {{ identity.username }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>{{ 'Devam et' if tr else 'Continue' }}</button>
+  </form>
+</article></main>
+{% endblock %}

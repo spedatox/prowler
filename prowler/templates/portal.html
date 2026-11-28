@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set tr = lang == 'tr' %}
+{% block body %}
+<main class="portal">
+  <article class="card portal-card">
+    <div class="institution"><span aria-hidden="true">O</span>{{ 'OSTİM Teknik Üniversitesi' if tr else 'OSTİM Technical University' }}</div>
+    {% if stage == 'home' %}
+      <h1>{{ 'Kampüs Wi-Fi' if tr else 'Campus Wi-Fi' }}</h1>
+      {% if mock %}
+        <p>{{ 'Wi-Fi oturumunu simüle edin ve bir demo hesabıyla oturum açın.' if tr else 'Simulate a Wi-Fi connection and sign in with a demo account.' }}</p>
+        <form action="/mock/connect" method="post" class="form">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="lang" value="{{ lang }}">
+          <label>{{ 'Ağ' if tr else 'Network' }}
+            <select name="kind"><option value="student">{{ student_ssid }}</option><option value="personnel">{{ personnel_ssid }}</option></select>
+          </label>
+          <label>{{ 'Demo cihaz numarası' if tr else 'Demo device number' }}<input type="number" name="device" value="1" min="1" max="10" required></label>
+          <label class="check"><input type="checkbox" name="reconnect" value="true">{{ 'Yeni IP adresiyle yeniden bağlan' if tr else 'Reconnect with a new IP address' }}</label>
+          <label class="check"><input type="checkbox" name="failure" value="true">{{ 'Denetleyici hatasını simüle et' if tr else 'Simulate a controller failure' }}</label>
+          <button>{{ 'Bağlan' if tr else 'Connect' }}</button>
+        </form>
+        <a class="secondary-link" href="{{ admin_url }}">{{ 'Demo yönetim konsolu' if tr else 'Demo administration console' }}</a>
+      {% else %}
+        <p>{{ 'Devam etmek için kampüs Wi-Fi ağına bağlanın ve ağın açtığı giriş sayfasını kullanın.' if tr else 'Connect to campus Wi-Fi and continue from the sign-in page opened by the network.' }}</p>
+      {% endif %}
+    {% elif stage == 'entry' %}
+      <h1>{{ 'Wi-Fi oturumu aç' if tr else 'Sign in to Wi-Fi' }}</h1>
+      <p>{{ 'Kurum hesabınızla devam edin.' if tr else 'Continue with your university account.' }}</p>
+      <form action="/auth/start?lang={{ lang }}" method="post" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <input type="hidden" name="ticket" value="{{ ticket }}">
+        <button>{{ 'Microsoft ile oturum aç' if tr else 'Sign in with Microsoft' }}</button>
+      </form>
+      <details>
+        <summary>{{ 'Giriş ekranı açılmıyor mu?' if tr else 'Trouble opening sign-in?' }}</summary>
+        <p>{{ 'Wi-Fi bağlantısını açık tutun ve ağın giriş sayfasını tam tarayıcıda yeniden açın.' if tr else 'Stay connected to Wi-Fi and reopen the network sign-in page in your full browser.' }}</p>
+        <a href="/portal?ticket={{ ticket|urlencode }}&amp;lang={{ lang }}" target="_blank" rel="noopener noreferrer">{{ 'Tarayıcıda aç' if tr else 'Open in browser' }}</a>
+      </details>
+    {% elif stage == 'success' %}
+      <div class="status success">{{ 'Erişim onaylandı' if tr else 'Access approved' }}</div>
+      <h1>{{ 'Bağlantınız hazır' if tr else 'You’re connected' }}</h1>
+      <p>{{ 'Bu pencereyi kapatıp Wi-Fi kullanmaya başlayabilirsiniz.' if tr else 'You can close this window and start using Wi-Fi.' }}</p>
+    {% elif stage == 'denied' %}
+      <div class="status danger">{{ 'Erişim reddedildi' if tr else 'Access denied' }}</div>
+      <h1>{{ 'Wi-Fi erişimi verilmedi' if tr else 'Wi-Fi access denied' }}</h1>
+      {% if target %}
+        <p>{{ 'Cihazınızın Wi-Fi ayarlarını açın ve şu ağa bağlanın:' if tr else 'Open your device’s Wi-Fi settings and connect to' }} <strong>{{ target }}</strong>.</p>
+      {% else %}
+        <p>{{ 'Geçerli bir öğrenci veya personel hesabıyla giriş yapın.' if tr else 'Sign in with an eligible student or personnel account.' }}</p>
+      {% endif %}
+    {% elif stage == 'network_error' %}
+      <div class="status danger">{{ 'Ağ hatası' if tr else 'Network error' }}</div>
+      <h1>{{ 'Bağlantı doğrulanamadı' if tr else 'Couldn’t confirm access' }}</h1>
+      <p>{{ 'Wi-Fi ağına yeniden bağlanıp tekrar deneyin.' if tr else 'Reconnect to Wi-Fi and try signing in again.' }}</p>
+    {% else %}
+      <h1>{{ 'Giriş oturumu geçersiz' if tr else 'Sign-in session is invalid' }}</h1>
+      <p>{{ 'Wi-Fi ağına yeniden bağlanıp yeni bir giriş oturumu başlatın.' if tr else 'Reconnect to Wi-Fi to start a new sign-in session.' }}</p>
+    {% endif %}
+    {% if ssid %}<div class="network"><span>{{ 'Bağlı ağ' if tr else 'Connected network' }}</span><strong>{{ ssid }}</strong></div>{% endif %}
+    {% if stage not in ['home', 'entry'] %}<a class="secondary-link" href="/?lang={{ lang }}">{{ 'Başlangıca dön' if tr else 'Return to start' }}</a>{% endif %}
+    <details class="privacy">
+      <summary>{{ 'Gizlilik bildirimi' if tr else 'Privacy notice' }}</summary>
+      <p>{{ 'PROWLER, ağ erişimini yönetmek ve denetlemek için kurumsal hesap kimliğinizi, adınızı, cihaz MAC ve IP adreslerini, ağ adını ve oturum sonuçlarını kaydeder. Microsoft parolanızı yalnızca Microsoft giriş sayfasına girin.' if tr else 'PROWLER records your institutional account identifier and name, device MAC and IP addresses, network, and session outcomes to manage and audit Wi-Fi access. Enter your Microsoft password only on Microsoft’s sign-in page.' }}</p>
+    </details>
+  </article>
+</main>
+{% endblock %}
