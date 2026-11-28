@@ -1,15 +1,15 @@
 # PROWLER
 
-Identity-Aware Network Access Control
+**Identity-Aware Network Access Control**
 
-Authenticate. Authorize. Attribute.
+*Authenticate. Authorize. Attribute.*
 
-"Version" (https://img.shields.io/badge/version-0.1.0-blue)
-"Python" (https://img.shields.io/badge/Python-3.12-3776AB)
-"FastAPI" (https://img.shields.io/badge/FastAPI-Backend-009688)
-"Microsoft Entra ID" (https://img.shields.io/badge/Identity-Microsoft%20Entra%20ID-0078D4)
-"Docker" (https://img.shields.io/badge/Deployment-Docker-2496ED)
-"Status" (https://img.shields.io/badge/Status-Prototype-orange)
+![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
+![Identity](https://img.shields.io/badge/Identity-Microsoft_Entra_ID-0078D4)
+![Docker](https://img.shields.io/badge/Deployment-Docker-2496ED)
+![Status](https://img.shields.io/badge/Status-Prototype-orange)
 
 ---
 
