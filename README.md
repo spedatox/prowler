@@ -1,65 +1,436 @@
-# PROWLER v0.1
+# PROWLER
 
-PROWLER demonstrates identity-aware access to student and personnel wireless networks for OSTİM Technical University. The development demo requires Docker Engine and Docker Compose, and runs on loopback. WS6008 access remains unavailable until the firmware’s external portal protocol is verified.
+Identity-Aware Network Access Control
 
-## Run the mock demo
+Authenticate. Authorize. Attribute.
 
-```sh
+"Version" (https://img.shields.io/badge/version-0.1.0-blue)
+"Python" (https://img.shields.io/badge/Python-3.12-3776AB)
+"FastAPI" (https://img.shields.io/badge/FastAPI-Backend-009688)
+"Microsoft Entra ID" (https://img.shields.io/badge/Identity-Microsoft%20Entra%20ID-0078D4)
+"Docker" (https://img.shields.io/badge/Deployment-Docker-2496ED)
+"Status" (https://img.shields.io/badge/Status-Prototype-orange)
+
+---
+
+Overview
+
+PROWLER is a lightweight, on-premises Network Access Control (NAC) solution designed for the wireless infrastructure of OSTİM Technical University.
+
+By integrating Microsoft Entra ID with institutional wireless networks, PROWLER establishes an identity-aware access layer that authenticates users, evaluates network authorization policies, and maintains persistent associations between institutional identities and connected devices.
+
+Rather than relying solely on shared wireless credentials, PROWLER introduces centralized identity verification, role-based network authorization, device registration, and administrative visibility.
+
+The project is designed around modularity, security, operational transparency, and compatibility with existing enterprise networking infrastructure.
+
+Key Features
+
+Identity and Access Management
+
+- Microsoft Entra ID authentication through OpenID Connect.
+- OAuth 2.0 authorization code flow with PKCE.
+- Institutional identity validation.
+- Automatic student and personnel classification.
+- Role-based wireless network authorization.
+- Rejection of external and guest identities.
+- Configurable authentication and authorization policies.
+
+Device Intelligence
+
+- Persistent identity-to-device associations.
+- IP and MAC address registration.
+- Multiple devices under a single institutional identity.
+- Historical IP address tracking.
+- Network session lifecycle management.
+- Administrative session revocation.
+
+Administration and Observability
+
+- Protected administration console.
+- Centralized user and device management.
+- Search by name, email, IP address, or MAC address.
+- Authentication and authorization audit trails.
+- Integration diagnostics.
+- CSV data export.
+- Database backup and recovery.
+
+Security by Design
+
+- Fail-closed network authorization.
+- Server-side authentication state management.
+- Replay protection and browser-bound authentication flows.
+- CSRF protection and rate limiting.
+- Isolated development and integration environments.
+- Restricted administrative ingress.
+- Configurable data retention.
+- Sanitized diagnostic logging.
+
+Deployment
+
+- Containerized application architecture.
+- Docker Compose orchestration.
+- Nginx reverse proxy.
+- SQLite persistence with database migrations.
+- Ubuntu Server deployment automation.
+- Turkish and English captive portal interfaces.
+- Hardware-independent demonstration environment.
+
+System Architecture
+
+flowchart TD
+    U[Wireless Client] --> AP[Ruijie Wireless AP]
+    AP --> AC[Ruijie WS6008 Controller]
+    AC --> P[PROWLER Captive Portal]
+
+    P --> ID[Identity Engine]
+    ID <--> E[Microsoft Entra ID]
+    ID --> PE[Policy Engine]
+
+    PE -->|Authorized| NA[Network Adapter]
+    PE -->|Denied| D[Access Denied]
+
+    NA <--> AC
+    NA --> DR[Device Registry]
+    DR --> DB[(SQLite Database)]
+
+    ADMIN[Administration Console] --> DB
+    ADMIN --> NA
+    ADMIN --> DIAG[Integration Diagnostics]
+
+    AC --> FW[RG-WALL Firewall]
+    FW --> NET[Network Access]
+
+PROWLER separates identity verification, authorization policy, device registration, and network enforcement into independent components.
+
+This architecture allows the network integration layer to evolve without requiring modifications to the core identity or policy engines.
+
+Network Authorization Policy
+
+Institutional identity| Student Wi-Fi| Personnel Wi-Fi
+Student| Authorized| Denied
+Personnel| Denied| Authorized
+External account| Denied| Denied
+Guest account| Denied| Denied
+
+Users attempting to authenticate on an unauthorized network receive guidance directing them to the appropriate institutional wireless network.
+
+Identity classification rules and SSID mappings are configurable.
+
+Technology Stack
+
+Layer| Technology
+Application| Python 3.12
+Backend| FastAPI
+Frontend| Jinja2, HTML, CSS, JavaScript
+Identity Provider| Microsoft Entra ID
+Authentication| MSAL, OAuth 2.0, OIDC, PKCE
+Database| SQLite
+ORM| SQLAlchemy
+Database Migrations| Alembic
+Reverse Proxy| Nginx
+Containerization| Docker
+Orchestration| Docker Compose
+Testing| Pytest
+Target Operating System| Ubuntu Server 24.04 LTS
+
+Target Infrastructure
+
+PROWLER is designed for integration with the following institutional infrastructure:
+
+Component| Platform
+Firewall| Ruijie RG-WALL 1600-Z5100-S
+Wireless Controller| Ruijie WS6008
+Wireless Access Points| Ruijie
+Identity Provider| Microsoft Entra ID
+Application Hosting| On-premises Linux server
+
+Operating Modes
+
+PROWLER provides two explicitly isolated operating modes.
+
+Capability| Development| Integration
+Identity Provider| Simulated identities| Microsoft Entra ID
+Network Adapter| Mock controller| Ruijie adapter
+Physical Equipment| Not required| Required
+HTTPS| Optional for local demonstration| Required
+Database| Development database| Integration database
+Network Enforcement| Simulated| Controller-dependent
+
+Development fixtures are unavailable in integration mode.
+
+Quick Start
+
+Prerequisites
+
+- Docker Engine
+- Docker Compose v2
+
+The demonstration environment does not require institutional credentials, Microsoft Entra configuration, or physical networking equipment.
+
+Launch the Application
+
+From the project directory:
+
 cp -n .env.example .env
 chmod 600 .env
 docker compose up --build --detach --wait
-```
 
-Open the portal at **http://localhost:8080** and the management console at **http://localhost:8081/admin**. The configured origins include their ports.
+Access the Interfaces
 
-1. Choose **OSTIM-Student**, connect and select **Deniz Kaya** to see approval. Select **Ayşe Yılmaz** for a personnel account and try both networks. **Demo Visitor** demonstrates external rejection.
-2. Keep the same demo device number and select the reconnect option to see IP history for one MAC. Use a second device number to add another device. Enable the controller failure checkbox to see the network integration error page.
-3. In the management console, sign in as **Selin Demir**. Open the user record to see devices and sessions and revoke an active session. Visit **Diagnostics** and **Audit** from the navigation.
-4. Restart with `docker compose restart app` and return to the console to confirm retained user and session history. The mock controller’s in-memory state resets on restart.
+Interface| Address
+Captive Portal| http://localhost:8080
+Administration Console| http://localhost:8081/admin
 
-Run `docker compose down` to stop. The SQLite volume remains available on the next start.
+Both interfaces are published on loopback by default. Configured origins include their respective ports.
 
-## Local tests
+Interactive Demonstration
 
-```sh
+Demo Identities
+
+Identity| Classification
+Deniz Kaya| Student
+Ayşe Yılmaz| Personnel
+Demo Visitor| External
+Selin Demir| Administrator
+
+1. Network Authorization
+
+Select OSTIM-Student, connect, and authenticate as Deniz Kaya to demonstrate successful authorization.
+
+Authenticate as Ayşe Yılmaz on both networks to evaluate personnel authorization and network mismatch handling.
+
+Use Demo Visitor to demonstrate external identity rejection.
+
+2. Device Registration
+
+Authenticate using a demo device number.
+
+Select the reconnect option while retaining the same device number to demonstrate historical IP address tracking for a single MAC address.
+
+Use a different device number to register an additional device under the same identity.
+
+Enable the controller failure option to demonstrate fail-closed authorization behavior.
+
+3. Administrative Operations
+
+Open the administration console and authenticate as Selin Demir.
+
+The console provides access to:
+
+- Registered identities and devices.
+- Historical network sessions.
+- Active session revocation.
+- Integration diagnostics.
+- Authentication and authorization audit events.
+
+4. Persistence Verification
+
+Restart the application:
+
+docker compose restart app
+
+Return to the administration console to verify that user, device, and session history has been retained.
+
+The mock controller's in-memory state resets when the application restarts.
+
+Stop the Application
+
+docker compose down
+
+The persistent SQLite volume remains available for subsequent launches.
+
+Testing and Development
+
+Create an isolated Python environment and execute the test suite:
+
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
+
+Validate the deployment configurations:
+
 docker compose config --quiet
 docker compose -f docker-compose.yml -f compose.tls.yml config --quiet
-```
 
-For a direct development run, use `uvicorn prowler.main:create_app --factory --host 127.0.0.1 --port 8080 --no-access-log` with both origins configured to different loopback hostnames on that port. Prefer Compose for the separate Nginx management ingress. Uvicorn does not read `.env` by default.
+Direct Development Execution
 
-## Ubuntu 24.04 and lab configuration
+uvicorn prowler.main:create_app \
+  --factory \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --no-access-log
 
-Install Docker Engine and the Docker Compose v2 plugin using the [Docker Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Run `./scripts/deploy-ubuntu.sh` from the project directory. In a configured lab, run `./scripts/deploy-ubuntu.sh --tls`. The script checks the OS, validates configuration, builds and starts the stack, and checks application liveness.
+For direct execution, configure the portal and management origins using different loopback hostnames on the same port.
 
-For lab integration, set `PROWLER_MODE=integration`, the Entra and controller settings, the SSIDs and both HTTPS origins in `.env`. Place `fullchain.pem` and `privkey.pem` in `PROWLER_TLS_DIRECTORY` and grant the unprivileged Nginx UID 101 read access to them. Match certificate names to both origins. Set the portal bind address to the isolated lab interface. Use a restricted management path such as an SSH tunnel to the loopback management port and resolve the management hostname locally to that tunnel. Register the exact HTTPS callback URLs in Entra. Use `/health` for process liveness and `/ready` to check the database and adapter. Integration readiness returns 503 until the controller integration is verified.
+Uvicorn does not automatically load ".env". Docker Compose is recommended because it provides separate Nginx ingress paths for the portal and management interfaces.
 
-The environment example lists the identity domain, classifier regexes, SSIDs, controller address, flow, administrative and network session lifetimes, and retention. Quote regexes with single quotes in the Compose environment file. Compose chooses a separate database file for each mode. Identity and network fixtures are selected only in development mode.
+Ubuntu Server Deployment
 
-Captive browsers may restrict Microsoft sign-in, cookies, external windows or MFA. Keep the device on the original SSID and open a fresh portal entry in the system browser before starting Microsoft sign-in. Complete the browser-bound flow in the browser that started it. For apps unable to move an entry or when it was already claimed, reconnect to obtain a fresh controller entry. The lab checklist includes verification of these paths against the installed controller.
+PROWLER targets Ubuntu Server 24.04 LTS for on-premises deployment.
 
-## SQLite backup and restore
+Install Docker Engine and the Docker Compose v2 plugin using the official "Docker installation guide" (https://docs.docker.com/engine/install/ubuntu/).
 
-Back up the database with the online backup API. Use a protected host directory for snapshots as they contain user and device data. The default volume for a Compose project is `<project>_database`.
+Execute the deployment script:
 
-```sh
-docker volume inspect <project>_database --format '{{ .Mountpoint }}'
-sudo ./scripts/sqlite-backup.sh backup /volume/path/development.sqlite3 /protected/path/prowler.sqlite3
+./scripts/deploy-ubuntu.sh
+
+For a configured HTTPS laboratory environment:
+
+./scripts/deploy-ubuntu.sh --tls
+
+The deployment script validates the operating system and application configuration, builds and starts the container stack, and checks application liveness.
+
+Institutional Integration
+
+Configuration
+
+Configure the following parameters in ".env":
+
+- "PROWLER_MODE=integration"
+- Microsoft Entra tenant and application credentials.
+- Institutional identity domain.
+- Student and personnel classification rules.
+- Wireless SSID mappings.
+- Controller connection settings.
+- Portal and management HTTPS origins.
+- Authentication and session lifetimes.
+- Data retention policies.
+
+The provided ".env.example" documents the available configuration parameters.
+
+Quote regular expressions using single quotes in the Compose environment file.
+
+Development and integration modes use separate database files.
+
+HTTPS Configuration
+
+Place the following certificate files in "PROWLER_TLS_DIRECTORY":
+
+- "fullchain.pem"
+- "privkey.pem"
+
+Grant the unprivileged Nginx UID "101" read access to the required certificate files.
+
+Certificate names must match both configured HTTPS origins.
+
+Bind the portal to the isolated laboratory network interface and restrict management access through an approved administrative path, such as an SSH tunnel to the loopback management port.
+
+Resolve the management hostname locally to the tunnel and register the exact HTTPS callback URLs in Microsoft Entra ID.
+
+Health Monitoring
+
+Endpoint| Purpose
+"/health"| Application process liveness
+"/ready"| Database and network adapter readiness
+
+Integration readiness returns HTTP 503 while the controller authorization protocol remains unverified.
+
+Captive Browser Compatibility
+
+Captive portal browsers may restrict cookies, external windows, Microsoft authentication, or MFA workflows.
+
+If authentication is interrupted:
+
+1. Remain connected to the original wireless network.
+2. Open a fresh portal entry in the system browser.
+3. Initiate and complete authentication within the same browser.
+4. Reconnect to obtain a fresh controller entry if the previous entry has already been claimed.
+
+Controller-specific behavior must be validated during laboratory integration.
+
+Backup and Recovery
+
+PROWLER supports consistent SQLite snapshots using the SQLite online backup API.
+
+Database snapshots contain institutional identity and device information and must be stored in a protected directory.
+
+Identify the database volume:
+
+docker volume inspect <project>_database \
+  --format '{{ .Mountpoint }}'
+
+Create a Backup
+
+sudo ./scripts/sqlite-backup.sh backup \
+  /volume/path/development.sqlite3 \
+  /protected/path/prowler.sqlite3
+
+Restore a Backup
+
 docker compose stop app
-sudo env PROWLER_WRITERS_STOPPED=1 ./scripts/sqlite-backup.sh restore /volume/path/development.sqlite3 /protected/path/prowler.sqlite3
-sudo chown 10001:10001 /volume/path/development.sqlite3
+
+sudo env PROWLER_WRITERS_STOPPED=1 \
+  ./scripts/sqlite-backup.sh restore \
+  /volume/path/development.sqlite3 \
+  /protected/path/prowler.sqlite3
+
+sudo chown 10001:10001 \
+  /volume/path/development.sqlite3
+
 docker compose up -d --wait
-```
 
-Replace paths with the volume mountpoint and use the matching mode’s filename. The restore verifies the snapshot and preserves the prior database. Keep the app stopped until restore and ownership checks finish. Use the same Compose project and TLS override used for deployment.
+Replace the example paths with the actual database volume mountpoint and the appropriate operating mode's database filename.
 
-## Documentation
+The restore process verifies database integrity and preserves a pre-restore snapshot.
 
-- [Architecture and adapter contract](ARCHITECTURE.md)
-- [Entra registration and required acct claim](docs/ENTRA.md)
-- [Ruijie integration and outstanding firmware requirements](docs/RUIJIE.md)
-- [Tuesday lab test and rollback checklist](docs/TUESDAY-TEST-PLAN.md)
+Keep application writers stopped until restoration and ownership verification are complete. Use the same Compose project and TLS overrides used during deployment.
+
+Documentation
+
+Document| Description
+"Architecture" (ARCHITECTURE.md)| System architecture and network adapter contract
+"Entra Integration" (docs/ENTRA.md)| Application registration and required identity claims
+"Ruijie Integration" (docs/RUIJIE.md)| Controller integration and firmware-specific requirements
+"Laboratory Test Plan" (docs/TUESDAY-TEST-PLAN.md)| Integration verification and rollback procedures
+
+Development Roadmap
+
+v0.1 — Foundation
+
+- [x] Modular application architecture
+- [x] Microsoft Entra authentication implementation
+- [x] Identity classification and authorization policies
+- [x] Bilingual captive portal
+- [x] Persistent device and session registry
+- [x] Administration console
+- [x] Integration diagnostics
+- [x] Docker Compose demonstration environment
+- [x] Ubuntu deployment automation
+- [x] Database backup and recovery
+
+v0.2 — Infrastructure Integration
+
+- [ ] WS6008 firmware and external portal protocol verification
+- [ ] Live wireless session authorization
+- [ ] Controller-side session reconciliation
+- [ ] Institutional Entra authentication validation
+- [ ] Physical device and network testing
+- [ ] Laboratory security assessment
+
+Future Development
+
+- [ ] Entra group-based authorization
+- [ ] Advanced network analytics
+- [ ] Configurable device access policies
+- [ ] Multi-controller support
+- [ ] Enterprise database support
+- [ ] Centralized monitoring integrations
+
+Project Status
+
+PROWLER v0.1 is a prototype designed for controlled demonstration and institutional laboratory testing.
+
+The development environment provides simulated identities and wireless sessions. Live network enforcement requires verification of the installed Ruijie WS6008 firmware's external portal protocol and authorization confirmation mechanisms.
+
+Until these requirements are satisfied, the integration adapter remains fail-closed.
+
+Production deployment is outside the scope of the current release.
+
+---
+
+PROWLER
+
+Identity at the perimeter. Control at the core.
+
+Developed for institutional network access management at OSTİM Technical University.
