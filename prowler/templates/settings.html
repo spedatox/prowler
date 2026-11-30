@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% set tr = lang == 'tr' %}
+{% block body %}
+<main class="workspace">
+  <h1>{{ 'Ayarlar' if tr else 'Settings' }}</h1>
+  <p>{{ 'Etkin ayarları inceleyin, değişiklikleri hazırlayın ve dağıtım yapılandırmasını indirin.' if tr else 'Review current settings, prepare changes, and download the deployment configuration.' }}</p>
+  <section class="card panel">
+    <h2>{{ 'Nasıl uygulanır?' if tr else 'How to apply changes' }}</h2>
+    <ol>
+      <li>{{ 'Formu doldurun ve doğrulanmış ayarları indirin.' if tr else 'Complete the form and download the validated settings.' }}</li>
+      <li>{{ 'Sunucudaki .env dosyasını yedekleyin. İndirilen satırlarla aynı adlı satırları değiştirin ve mevcut gizli anahtarı koruyun.' if tr else 'Back up the server’s .env file. Replace the matching lines with the downloaded lines and preserve your existing client secret.' }}</li>
+      <li>{{ 'Demo için aşağıdaki ilk komutu, HTTPS laboratuvar kurulumu için ikinci komutu çalıştırın.' if tr else 'Run the first command for the demo or the second for the HTTPS lab setup.' }}</li>
+    </ol>
+    <p><code>docker compose up -d --wait</code></p>
+    <p><code>docker compose -f docker-compose.yml -f compose.tls.yml up -d --wait</code></p>
+    <p>{{ 'İndirme çalışan hizmeti değiştirmez. SQLite dosyasını Docker Compose çalışma moduna göre seçer. Yönetim portu yalnızca yerel bağlantılara açıktır.' if tr else 'Downloading leaves the running service as is. Docker Compose chooses the SQLite file for the selected mode. The management port listens on loopback.' }}</p>
+  </section>
+  {% if error %}
+  <p class="status danger" role="alert">{{ 'Ayarlar doğrulanamadı. Alanları kontrol edin.' if tr else 'The settings failed validation. Check the fields.' }} {% if error_field %}<strong>{{ error_field }}</strong>{% endif %}</p>
+  {% endif %}
+  <form method="post" action="/admin/settings">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    {% for english, turkish, fields in groups %}
+    <section class="card panel">
+      <h2>{{ turkish if tr else english }}</h2>
+      {% if english == 'Microsoft Entra ID' %}
+        <p>{{ 'Entra uygulama kaydından dizin ve uygulama kimliklerini kopyalayın. Yönetici çiftlerini kiracı-kimliği:nesne-kimliği biçiminde, virgülle ayırarak girin.' if tr else 'Copy the directory and application IDs from the Entra app registration. Enter administrator pairs as tenant-id:object-id, separated by commas.' }}</p>
+        <p>{{ 'İstemci gizli anahtarını yalnızca sunucudaki PROWLER_CLIENT_SECRET değişkenine girin. Entra uygulama kaydında ID belirtecine acct isteğe bağlı talebini ekleyin.' if tr else 'Set the client secret only in PROWLER_CLIENT_SECRET on the host. Add the acct optional claim to the ID token in the Entra app registration.' }}</p>
+        <p>{{ ('Gizli anahtar sunucuda tanımlı.' if secret_configured else 'Gizli anahtar sunucuda tanımlı değil.') if tr else ('Client secret is set on the host.' if secret_configured else 'Client secret is unset on the host.') }}</p>
+        <p>{{ 'Etkin geri çağırma adresleri' if tr else 'Current callback URLs' }}</p>
+        <ul><li><code>{{ callbacks[0] }}</code></li><li><code>{{ callbacks[1] }}</code></li></ul>
+        <p>{{ 'Adresleri değiştirirseniz yeni adreslerin sonuna sırasıyla /auth/callback ve /admin/callback ekleyip Entra uygulamasına Web yönlendirme URI’leri olarak kaydedin.' if tr else 'If you change the addresses, append /auth/callback and /admin/callback to the new portal and management addresses respectively, then register both as Web redirect URIs in Entra.' }}</p>
+      {% elif english == 'Deployment' %}
+        <p>{{ 'Demo modunda yerel dinleme adresi kullanın. Entegrasyon modunda iki HTTPS adresi ve TLS sertifikaları gerekir.' if tr else 'Use a loopback listen IP in demo mode. Integration mode requires two HTTPS addresses and TLS certificates.' }}</p>
+      {% elif english == 'Wireless and identity policy' %}
+        <p>{{ 'Ağ adları farklı olmalıdır. Kullanıcı adı kuralları, e-posta adresinde @ işaretinden önceki bölümün tamamına uygulanır ve düzenli ifade kullanır.' if tr else 'Use distinct network names. Username rules are regular expressions that match the whole part before @ in the email address.' }}</p>
+        <p>{{ 'Öğrenci numarası örneği' if tr else 'Student number example' }} <code>[0-9]+</code> · {{ 'Ad.soyad örneği' if tr else 'First.last example' }} <code>\p{L}+\.\p{L}+</code></p>
+      {% endif %}
+      <div class="settings-grid">
+      {% for key, label_en, label_tr, kind in fields %}
+        <label>{{ label_tr if tr else label_en }}
+          {% if kind == 'mode' %}
+            <select name="{{ key }}">
+              <option value="development" {% if values[key] == 'development' %}selected{% endif %}>{{ 'Yerel demo' if tr else 'Local demo' }}</option>
+              <option value="integration" {% if values[key] == 'integration' %}selected{% endif %}>{{ 'Kurumsal entegrasyon' if tr else 'Institutional integration' }}</option>
+            </select>
+          {% else %}
+            <input name="{{ key }}" type="{{ kind }}" value="{{ values[key] }}" {% if kind == 'number' %}min="1" required{% endif %}>
+          {% endif %}
+        </label>
+      {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    <button>{{ 'Ayarları doğrula ve indir' if tr else 'Validate and download settings' }}</button>
+  </form>
+</main>
+{% endblock %}

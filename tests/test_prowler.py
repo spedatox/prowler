@@ -337,3 +337,40 @@ def test_management_search_and_export(setup):
     assert export.status_code == 200
     assert "Ayşe Yılmaz" in export.text
     assert "attachment" in export.headers["content-disposition"]
+
+
+def test_settings_are_protected_bilingual_and_export_only(setup):
+    app, client, _ = setup
+    app.state.settings.client_secret = "secret-must-not-appear"
+    assert client.get("/admin/settings").status_code == 404
+    assert client.get(ADMIN + "/admin/settings").status_code == 401
+    assert client.post(ADMIN + "/admin/settings").status_code == 401
+    assert admin(client).status_code == 303
+
+    page = client.get(ADMIN + "/admin/settings?lang=tr")
+    assert page.status_code == 200
+    assert '<html lang="tr">' in page.text
+    assert "Öğrenci ağ adı" in page.text
+    assert "secret-must-not-appear" not in page.text
+    assert "Entegrasyon tanılaması" in client.get(ADMIN + "/admin/diagnostics").text
+
+    from prowler.setup import setup_values
+
+    values = setup_values(app.state.settings)
+    values.update(student_ssid="Yeni Öğrenci", csrf_token=field(page, "csrf_token"))
+    endpoint = ADMIN + "/admin/settings"
+    assert client.post(endpoint, data=values | {"csrf_token": "bad"}).status_code == 403
+    invalid = client.post(endpoint, data=values | {"personnel_rule": "["})
+    assert invalid.status_code == 422
+    assert "Personel kullanıcı adı kuralı" in invalid.text
+    assert client.post(endpoint, data=values | {"mode": "integration"}).status_code == 422
+
+    export = client.post(endpoint, data=values)
+    assert export.status_code == 200
+    assert "attachment" in export.headers["content-disposition"]
+    assert 'PROWLER_STUDENT_SSID="Yeni Öğrenci"' in export.text
+    assert "PROWLER_CLIENT_SECRET" not in export.text
+    assert "secret-must-not-appear" not in export.text
+    assert app.state.settings.student_ssid == "OSTIM-Student"
+    assert any(event.action == "admin_settings_export" for event in rows(app, Audit))
+    assert '<html lang="en">' in client.get(endpoint + "?lang=en").text

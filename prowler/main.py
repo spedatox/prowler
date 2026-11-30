@@ -28,6 +28,8 @@ from .identity import EntraIdentity, IdentityError, fixtures
 from .network import MockAdapter, NetworkError, RuijieAdapter
 from .policy import Policy
 from .registry import Registry
+from .setup import FIELDS, GROUPS, export_settings, setup_values
+from .translations import translate
 
 ROOT = Path(__file__).parent
 LOG = logging.getLogger("prowler")
@@ -178,14 +180,26 @@ def create_app(settings=None, *, clock=time, adapter=None, identity=None):
     async def invalid_request(_request, _error):
         return Response("Invalid request.", status_code=422)
 
+    def language_for(request):
+        preferred = request.query_params.get("lang")
+        if preferred not in {"en", "tr"}:
+            preferred = request.cookies.get("prowler_language", "en")
+        return "tr" if getattr(request.state, "language", preferred) == "tr" else "en"
+
     def view(request, template, status=200, **context):
-        language = "tr" if getattr(request.state, "language", request.query_params.get("lang")) == "tr" else "en"
-        return templates.TemplateResponse(
+        language = language_for(request)
+        response = templates.TemplateResponse(
             request=request, name=template, status_code=status,
             context={"mock": settings.mock, "lang": language,
+                     "t": lambda label: translate(language, label),
                      "student_ssid": settings.student_ssid, "personnel_ssid": settings.personnel_ssid,
                      "admin_url": settings.admin_origin + "/admin", **context},
         )
+
+        if request.query_params.get("lang") in {"en", "tr"}:
+            origin = settings.admin_origin if request.url.path.startswith("/admin") else settings.portal_origin
+            cookie(response, "prowler_language", language, origin, 31536000)
+        return response
 
     def portal_view(request, stage, status=200, **data):
         return view(request, "portal.html", status, stage=stage, **data)
@@ -232,7 +246,7 @@ def create_app(settings=None, *, clock=time, adapter=None, identity=None):
         route = "/admin/callback" if purpose == "admin" else "/auth/callback"
         try:
             payload = {} if settings.mock else identity.begin(state, origin + route)
-            stored = {"flow": payload, "language": request.query_params.get("lang", "en")}
+            stored = {"flow": payload, "language": language_for(request)}
             with db_factory.begin() as db:
                 db.add(Flow(state=digest(state), browser=digest(browser_token), purpose=purpose,
                             ticket=ticket, network_key=digest(client.controller_id) if client else None,
@@ -544,5 +558,39 @@ def create_app(settings=None, *, clock=time, adapter=None, identity=None):
         network = adapter.diagnostics()
         entra = "Mock identity enabled" if settings.mock else "Configured · tenant login and acct claim require lab verification"
         return view(request, "diagnostics.html", entra=entra, db_ok=healthy, network=network)
+
+    def settings_view(request, values, status=200, error_field="", browser_token=None):
+        return view(
+            request, "settings.html", status, groups=GROUPS, values=values,
+            error=status == 422, error_field=error_field, secret_configured=bool(settings.client_secret),
+            csrf=digest(browser_token or request.cookies.get(BROWSER, "")),
+            callbacks=(settings.portal_origin + "/auth/callback", settings.admin_origin + "/admin/callback"),
+        )
+
+    @app.get("/admin/settings")
+    def configuration(request: Request):
+        actor = admin_actor(request)
+        registry.audit("admin_settings_view", "allowed", actor)
+        browser_token = browser(request)
+        response = settings_view(request, setup_values(settings), browser_token=browser_token)
+        return cookie(response, BROWSER, browser_token, settings.admin_origin, settings.admin_seconds)
+
+    @app.post("/admin/settings")
+    async def download_configuration(request: Request):
+        actor = await run_in_threadpool(admin_actor, request)
+        async with request.form(max_fields=len(FIELDS) + 1, max_files=0) as form:
+            csrf(request, str(form.get("csrf_token", "")))
+            try:
+                exported = export_settings(settings, form)
+            except ValueError as error:
+                language = language_for(request)
+                label = next((label_tr if language == "tr" else label_en
+                              for key, label_en, label_tr, _ in FIELDS
+                              if str(error) == key), "")
+                values = {key: str(form.get(key, ""))[:4096] for key, *_ in FIELDS}
+                return settings_view(request, values, 422, label)
+        await run_in_threadpool(registry.audit, "admin_settings_export", "allowed", actor)
+        return Response(exported, media_type="text/plain",
+                        headers={"Content-Disposition": 'attachment; filename="prowler-settings.env"'})
 
     return app

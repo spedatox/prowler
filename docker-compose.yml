@@ -8,6 +8,9 @@ services:
     environment:
       PROWLER_DATABASE: /data/${PROWLER_MODE:-development}.sqlite3
       PROWLER_MODE: ${PROWLER_MODE:-development}
+      PROWLER_PORTAL_PORT: ${PROWLER_PORTAL_PORT:-8080}
+      PROWLER_ADMIN_PORT: ${PROWLER_ADMIN_PORT:-8081}
+      PROWLER_TLS_DIRECTORY: ${PROWLER_TLS_DIRECTORY:-./certs}
       PROWLER_PORTAL_BIND: ${PROWLER_PORTAL_BIND:-127.0.0.1}
     volumes:
       - database:/data

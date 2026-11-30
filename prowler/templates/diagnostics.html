@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% block body %}
-<main class="workspace"><h1>Integration diagnostics</h1>
+<main class="workspace"><h1>{{ t('Integration diagnostics') }}</h1>
   <section class="card panel">
-    <h2>Service status</h2>
-    <dl class="diagnostics"><dt>Entra configuration</dt><dd>{{ entra }}</dd>
-    <dt>Database health</dt><dd>{{ 'Operational' if db_ok else 'Unavailable' }}</dd>
-    <dt>Network adapter</dt><dd>{{ network.adapter }} · {{ network.status }}</dd>
-    <dt>Controller connectivity</dt><dd>{{ network.connectivity }}</dd>
-    <dt>Last controller response</dt><dd>{% if network.last_response %}
-      {{ network.last_response.timestamp|utc }} · {{ network.last_response.operation }} · {{ network.last_response.outcome }} · {{ network.last_response.duration_ms }} ms
+    <h2>{{ t('Service status') }}</h2>
+    <dl class="diagnostics"><dt>{{ t('Entra configuration') }}</dt><dd>{{ t(entra) }}</dd>
+    <dt>{{ t('Database health') }}</dt><dd>{{ t('Operational' if db_ok else 'Unavailable') }}</dd>
+    <dt>{{ t('Network adapter') }}</dt><dd>{{ t(network.adapter) }} · {{ t(network.status) }}</dd>
+    <dt>{{ t('Controller connectivity') }}</dt><dd>{{ t(network.connectivity) }}</dd>
+    <dt>{{ t('Last controller response') }}</dt><dd>{% if network.last_response %}
+      {{ network.last_response.timestamp|utc }} · {{ t(network.last_response.operation) }} · {{ t(network.last_response.outcome) }} · {{ network.last_response.duration_ms }} ms
       <br><code>{{ network.last_response.correlation_id }}</code>
-    {% else %}No recorded response{% endif %}</dd></dl>
+    {% else %}{{ t('No recorded response') }}{% endif %}</dd></dl>
   </section>
-  <section class="card panel"><h2>Outstanding integration requirements</h2>
-    {% if network.requirements %}<ul>{% for item in network.requirements %}<li>{{ item }}</li>{% endfor %}</ul>
-    {% else %}<p>No prerequisites for the mock adapter.</p>{% endif %}
+  <section class="card panel"><h2>{{ t('Outstanding integration requirements') }}</h2>
+    {% if network.requirements %}<ul>{% for item in network.requirements %}<li>{{ t(item) }}</li>{% endfor %}</ul>
+    {% else %}<p>{{ t('No prerequisites for the mock adapter.') }}</p>{% endif %}
   </section>
 </main>
 {% endblock %}

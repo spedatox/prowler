@@ -25,6 +25,9 @@ class Settings:
     client_id: str = ""
     client_secret: str = field(default="", repr=False)
     portal_bind: str = "127.0.0.1"
+    portal_port: int = 8080
+    admin_port: int = 8081
+    tls_directory: str = "./certs"
     portal_origin: str = "http://localhost:8080"
     admin_origin: str = "http://localhost:8081"
     admins: str = ""

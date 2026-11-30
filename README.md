@@ -305,6 +305,12 @@ For a configured HTTPS laboratory environment, use the TLS option.
 
 The deployment script validates the operating system and application configuration, builds and starts the container stack, and checks application liveness.
 
+## Configuration Settings
+
+Open **Administration → Settings** to review the running configuration and prepare changes to deployment, Microsoft Entra ID, Wi-Fi policy, and session retention. Choose **TR** for the Turkish console. Download the validated settings, merge the matching lines into the server's `.env`, and recreate the Compose services. Keep `PROWLER_CLIENT_SECRET` in the server's existing `.env`. The download excludes it.
+
+[Türkçe yapılandırma kılavuzu](docs/CONFIGURATION-TR.md)
+
 ## Institutional Integration
 
 ### Configuration

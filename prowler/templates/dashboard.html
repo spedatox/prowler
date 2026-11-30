@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% block body %}
 <main class="workspace">
-  <div class="page-heading"><h1>Access overview</h1><form method="post" action="/admin/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="quiet">Sign out</button></form></div>
-  <section class="metrics" aria-label="Access metrics">
-    {% for name, count in counts.items() %}<div class="card metric"><span>{{ name }}</span><strong>{{ count }}</strong></div>{% endfor %}
+  <div class="page-heading"><h1>{{ t('Access overview') }}</h1><form method="post" action="/admin/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="quiet">{{ t('Sign out') }}</button></form></div>
+  <section class="metrics" aria-label="{{ t('Access metrics') }}">
+    {% for name, count in counts.items() %}<div class="card metric"><span>{{ t(name) }}</span><strong>{{ count }}</strong></div>{% endfor %}
   </section>
   <section class="card panel">
-    <div class="page-heading"><h2>Registered users</h2><a class="secondary-link" href="/admin/export.csv">Export CSV</a></div>
+    <div class="page-heading"><h2>{{ t('Registered users') }}</h2><a class="secondary-link" href="/admin/export.csv">{{ t('Export CSV') }}</a></div>
     <form method="get" action="/admin" class="search">
-      <label for="q" class="visually-hidden">Search by name, email, IP or MAC</label>
-      <input id="q" name="q" value="{{ q }}" maxlength="254" placeholder="Search by name, email, IP or MAC">
-      <button>Search</button>
+      <label for="q" class="visually-hidden">{{ t('Search by name, email, IP or MAC') }}</label>
+      <input id="q" name="q" value="{{ q }}" maxlength="254" placeholder="{{ t('Search by name, email, IP or MAC') }}">
+      <button>{{ t('Search') }}</button>
     </form>
-    <div class="table-scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Account</th><th>Last seen</th></tr></thead>
-      <tbody>{% for user in users %}<tr><td><a href="/admin/users/{{ user.id }}">{{ user.name }}</a></td><td>{{ user.username }}</td><td>{{ user.classification|capitalize }}</td><td>{{ user.last_seen|utc }}</td></tr>
-      {% else %}<tr><td colspan="4">No matching users.</td></tr>{% endfor %}</tbody>
+    <div class="table-scroll"><table><thead><tr><th>{{ t('Name') }}</th><th>{{ t('Username') }}</th><th>{{ t('Account') }}</th><th>{{ t('Last seen') }}</th></tr></thead>
+      <tbody>{% for user in users %}<tr><td><a href="/admin/users/{{ user.id }}">{{ user.name }}</a></td><td>{{ user.username }}</td><td>{{ t(user.classification|capitalize) }}</td><td>{{ user.last_seen|utc }}</td></tr>
+      {% else %}<tr><td colspan="4">{{ t('No matching users.') }}</td></tr>{% endfor %}</tbody>
     </table></div>
   </section>
 </main>
