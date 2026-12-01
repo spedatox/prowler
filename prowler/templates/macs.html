@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="workspace">
+  <h1>{{ t('MAC inventory') }}</h1>
+  <p>{{ t('One row per registered MAC and account association.') }}</p>
+  <section class="card panel">
+    <div class="page-heading">
+      <form method="get" action="/admin/macs" class="search">
+        <label for="q" class="visually-hidden">{{ t('Search by MAC, name or username') }}</label>
+        <input id="q" name="q" value="{{ q }}" maxlength="254" placeholder="{{ t('Search by MAC, name or username') }}">
+        <button>{{ t('Search') }}</button>
+      </form>
+      <a class="secondary-link" href="/admin/macs.csv?q={{ q|urlencode }}">{{ t('Export CSV') }}</a>
+    </div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>MAC</th><th>{{ t('Name') }}</th><th>{{ t('Username') }}</th><th>{{ t('Account') }}</th><th>{{ t('First seen') }}</th><th>{{ t('Last seen') }}</th></tr></thead>
+      <tbody>
+      {% for device, user in records %}
+        <tr><td><code>{{ device.mac }}</code></td><td><a href="/admin/users/{{ user.id }}">{{ user.name }}</a></td><td>{{ user.username }}</td><td>{{ t(user.classification|capitalize) }}</td><td>{{ device.first_seen|utc }}</td><td>{{ device.last_seen|utc }}</td></tr>
+      {% else %}
+        <tr><td colspan="6">{{ t('No matching devices.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if page > 1 or has_next %}
+    <div class="page-heading">
+      <span>{{ t('Page') }} {{ page }}</span>
+      <div>
+        {% if page > 1 %}<a href="?q={{ q|urlencode }}&amp;page={{ page - 1 }}">{{ t('Previous page') }}</a>{% endif %}
+        {% if has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ page + 1 }}">{{ t('Next page') }}</a>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

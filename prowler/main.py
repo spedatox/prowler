@@ -7,15 +7,16 @@ from hmac import compare_digest
 from io import StringIO
 import json
 import logging
+import re
 from pathlib import Path
 from secrets import token_urlsafe
 from threading import Lock
 from time import time
 from urllib.parse import urlencode, urlsplit
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import delete, exists, func, or_, select, text, update
@@ -480,6 +481,55 @@ def create_app(settings=None, *, clock=time, adapter=None, identity=None):
             users = db.scalars(search_users(q).limit(100)).all()
         return view(request, "dashboard.html", users=users, counts=counts, q=q,
                     csrf=digest(request.cookies[BROWSER]) if valid_token(request.cookies.get(BROWSER)) else "")
+
+    def mac_inventory_query(query):
+        statement = select(Device, User).join(User, Device.user_id == User.id)
+        search = query.strip().casefold()
+        if search:
+            filters = [
+                func.casefold(User.name).contains(search, autoescape=True),
+                func.casefold(User.username).contains(search, autoescape=True),
+            ]
+            compact = re.sub(r"[:.\s-]", "", search)
+            if re.fullmatch(r"[0-9a-f]{1,12}", compact):
+                filters.append(func.replace(Device.mac, ":", "").contains(compact, autoescape=True))
+            statement = statement.where(or_(*filters))
+        return statement.order_by(Device.last_seen.desc(), Device.id.desc())
+
+    @app.get("/admin/macs")
+    def mac_inventory(request: Request, q: str = Query("", max_length=254),
+                      page: int = Query(1, ge=1, le=100000)):
+        actor = admin_actor(request)
+        registry.audit("admin_mac_inventory_view", "allowed", actor)
+        page_size = 50
+        with db_factory() as db:
+            records = db.execute(mac_inventory_query(q).offset((page - 1) * page_size)
+                                 .limit(page_size + 1)).all()
+        return view(request, "macs.html", q=q, records=records[:page_size], page=page,
+                    has_next=len(records) > page_size and page < 100000)
+
+    @app.get("/admin/macs.csv")
+    def mac_inventory_export(request: Request, q: str = Query("", max_length=254)):
+        actor = admin_actor(request)
+        registry.audit("admin_mac_inventory_export", "allowed", actor)
+
+        def csv_rows():
+            data = StringIO()
+            writer = csv.writer(data)
+            writer.writerow(["mac", "name", "username", "classification", "first_seen_utc", "last_seen_utc"])
+            yield data.getvalue()
+            with db_factory() as db:
+                for device, user in db.execute(mac_inventory_query(q).execution_options(yield_per=500)):
+                    data.seek(0)
+                    data.truncate()
+                    values = (device.mac, user.name, user.username, user.classification,
+                              utc(device.first_seen), utc(device.last_seen))
+                    writer.writerow(cell(value) for value in values)
+                    yield data.getvalue()
+
+        return StreamingResponse(csv_rows(), media_type="text/csv", headers={
+            "Content-Disposition": 'attachment; filename="prowler-mac-inventory.csv"',
+        })
 
     @app.get("/admin/users/{user_id}")
     def user_detail(request: Request, user_id: int):

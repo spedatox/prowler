@@ -374,3 +374,43 @@ def test_settings_are_protected_bilingual_and_export_only(setup):
     assert app.state.settings.student_ssid == "OSTIM-Student"
     assert any(event.action == "admin_settings_export" for event in rows(app, Audit))
     assert '<html lang="en">' in client.get(endpoint + "?lang=en").text
+
+
+def test_mac_inventory_search_and_export(setup):
+    from csv import DictReader
+    from io import StringIO
+
+    app, client, _ = setup
+    assert finish(client, flow(client, device=1)).status_code == 200
+    assert finish(client, flow(client, device=2)).status_code == 200
+    assert finish(client, flow(client, "personnel", device=1), "personnel").status_code == 200
+
+    for path in ("/admin/macs", "/admin/macs.csv"):
+        assert client.get(path).status_code == 404
+        assert client.get(ADMIN + path).status_code == 401
+
+    assert admin(client).status_code == 303
+    page = client.get(ADMIN + "/admin/macs", params={"q": "02-00-00-00-00-01", "lang": "tr"})
+    assert page.status_code == 200
+    assert "MAC envanteri" in page.text
+    assert "Deniz Kaya" in page.text and "Ayşe Yılmaz" in page.text
+    assert "02:00:00:00:00:02" not in page.text
+
+    export = client.get(ADMIN + "/admin/macs.csv", params={"q": "0200.0000.0001"})
+    assert export.status_code == 200
+    assert export.headers["cache-control"] == "no-store"
+    assert 'filename="prowler-mac-inventory.csv"' in export.headers["content-disposition"]
+    devices = list(DictReader(StringIO(export.text)))
+    assert len(devices) == 2
+    assert {row["name"] for row in devices} == {"Deniz Kaya", "Ayşe Yılmaz"}
+    assert {row["mac"] for row in devices} == {"02:00:00:00:00:01"}
+    assert all(row["first_seen_utc"].endswith("UTC") for row in devices)
+
+    unfiltered = client.get(ADMIN + "/admin/macs.csv")
+    assert len(list(DictReader(StringIO(unfiltered.text)))) == 3
+    named = client.get(ADMIN + "/admin/macs", params={"q": "AYŞE"})
+    assert "Ayşe Yılmaz" in named.text and "Deniz Kaya" not in named.text
+    assert client.get(ADMIN + "/admin/macs", params={"page": 0}).status_code == 422
+    assert {event.action for event in rows(app, Audit)} >= {
+        "admin_mac_inventory_view", "admin_mac_inventory_export",
+    }

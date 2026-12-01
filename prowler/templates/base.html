@@ -16,6 +16,7 @@
       {% if request.url.path.startswith('/admin') %}
         <nav aria-label="{{ t('Administration') }}">
           <a href="/admin">{{ t('Overview') }}</a><a href="/admin/audit">{{ t('Audit') }}</a>
+          <a href="/admin/macs">{{ t('MAC inventory') }}</a>
           <a href="/admin/diagnostics">{{ t('Diagnostics') }}</a><a href="/admin/settings">{{ t('Settings') }}</a>
           {% set language_path = '/admin/signin' if request.url.path.startswith(('/admin/start', '/admin/callback', '/admin/mock/')) else request.url.path %}
           <a href="{{ language_path }}?lang=en" lang="en" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>

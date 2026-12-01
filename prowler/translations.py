@@ -1,6 +1,15 @@
 """Turkish labels for the administration console."""
 TURKISH = {
     "Administration": "Yönetim",
+    "MAC inventory": "MAC envanteri",
+    "Search by MAC, name or username": "MAC adresi, ad veya kullanıcı adıyla ara",
+    "No matching devices.": "Eşleşen cihaz bulunamadı.",
+    "Previous page": "Önceki sayfa",
+    "Next page": "Sonraki sayfa",
+    "Page": "Sayfa",
+    "One row per registered MAC and account association.": "Her satır kayıtlı bir MAC adresi ile bir hesap arasındaki eşleşmeyi gösterir.",
+    "admin_mac_inventory_view": "MAC envanterini görüntüleme",
+    "admin_mac_inventory_export": "MAC envanterini dışa aktarma",
     "Overview": "Genel Bakış",
     "Audit": "Denetim",
     "Diagnostics": "Tanılama",
